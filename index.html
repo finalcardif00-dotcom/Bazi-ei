@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بازی نشانه ای</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Vazirmatn', 'Tahoma', sans-serif;
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+  }
+  .game {
+    background: white;
+    border-radius: 25px;
+    padding: 25px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    text-align: center;
+  }
+  h1 {
+    color: #e91e63;
+    font-size: 1.8rem;
+    margin-bottom: 5px;
+  }
+  .subtitle {
+    color: #666;
+    font-size: 0.95rem;
+    margin-bottom: 20px;
+  }
+  .score-bar {
+    display: flex;
+    justify-content: space-around;
+    background: #f5f5f5;
+    border-radius: 15px;
+    padding: 12px;
+    margin-bottom: 20px;
+    font-size: 1rem;
+  }
+  .score-bar div { font-weight: bold; color: #333; }
+  .score-bar span { color: #e91e63; }
+  .progress {
+    height: 10px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e91e63, #ff9800);
+    width: 0%;
+    transition: width 0.4s;
+  }
+  .question {
+    font-size: 2.2rem;
+    font-weight: bold;
+    color: #333;
+    margin: 25px 0;
+    padding: 20px;
+    background: #f8f9ff;
+    border-radius: 20px;
+    min-height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 2px;
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 10px;
+  }
+  button.answer-btn {
+    padding: 18px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .yes { background: #4caf50; color: white; }
+  .no { background: #f44336; color: white; }
+  .answer-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+  .answer-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .feedback {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-top: 20px;
+    min-height: 35px;
+  }
+  .feedback.correct { color: #4caf50; }
+  .feedback.wrong { color: #f44336; }
+  .next-btn {
+    margin-top: 15px;
+    padding: 15px 40px;
+    font-size: 1.1rem;
+    background: #2196f3;
+    color: white;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    display: none;
+    transition: all 0.2s;
+  }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(33,150,243,0.4); }
+  .end-screen { display: none; }
+  .end-screen h2 { color: #e91e63; font-size: 2rem; margin-bottom: 15px; }
+  .end-screen p { font-size: 1.3rem; margin-bottom: 25px; color: #333; }
+  .restart-btn {
+    padding: 15px 40px;
+    font-size: 1.1rem;
+    background: #e91e63;
+    color: white;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+  }
+  .emoji-big { font-size: 3rem; margin-bottom: 10px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="game">
+  <div id="mainScreen">
+    <h1>🎯 بازی نشانه «ایـ یـ ی ای»</h1>
+    <p class="subtitle">آیا این کلمه نشانه «ای» دارد؟</p>
+
+    <div class="score-bar">
+      <div>امتیاز: <span id="score">0</span></div>
+      <div>سؤال: <span id="qNum">1</span> از <span id="total">10</span></div>
+    </div>
+
+    <div class="progress"><div class="progress-fill" id="progress"></div></div>
+
+    <div class="question" id="word">در حال بارگذاری...</div>
+
+    <div class="buttons">
+      <button class="answer-btn yes" id="btnYes" onclick="answer(true)">✔️ دارد</button>
+      <button class="answer-btn no" id="btnNo" onclick="answer(false)">❌ ندارد</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">سؤال بعدی ⬅️</button>
+  </div>
+
+  <div class="end-screen" id="endScreen">
+    <div class="emoji-big">🎉</div>
+    <h2>آفرین! بازی تمام شد</h2>
+    <p>امتیاز تو: <span id="finalScore" style="color:#e91e63">0</span> از <span id="finalTotal">10</span></p>
+    <button class="restart-btn" onclick="restart()">🔄 بازی مجدد</button>
+  </div>
+</div>
+
+<script>
+const allWords = [
+  // ===== کلمات با نشانه ای =====
+  { word: "ایـ", has: true },
+  { word: "یـ", has: true },
+  { word: "ی", has: true },
+  { word: "ای", has: true },
+  { word: "سیب", has: true },
+  { word: "شیر", has: true },
+  { word: "ایران", has: true },
+  { word: "کیف", has: true },
+  { word: "پیر", has: true },
+  { word: "میر", has: true },
+  { word: "تیز", has: true },
+  { word: "دین", has: true },
+  { word: "سین", has: true },
+  { word: "شین", has: true },
+  { word: "لیمو", has: true },
+  { word: "خیار", has: true },
+  { word: "پرنده", has: true },
+  { word: "بینی", has: true },
+  { word: "سبیل", has: true },
+  { word: "دستگیره", has: true },
+  { word: "دایی", has: true },
+  { word: "بابایی", has: true },
+  { word: "لیوان", has: true },
+  { word: "پروین", has: true },
+  { word: "قهوه‌ای", has: true },
+  { word: "سرمه‌ای", has: true },
+  { word: "سیمی", has: true },
+  { word: "آبی", has: true },
+  { word: "ساری", has: true },
+  { word: "بارانی", has: true },
+  { word: "برفی", has: true },
+  { word: "آنیسا", has: true },
+  { word: "بیتا", has: true },
+  { word: "سبزی", has: true },
+  { word: "میوه", has: true },
+  { word: "بازی", has: true },
+  { word: "نارنجی", has: true },
+  { word: "صورتی", has: true },
+  { word: "ماهی", has: true },
+
+  // ===== کلمات بدون نشانه ای =====
+  { word: "توپ", has: false },
+  { word: "آب", has: false },
+  { word: "دست", has: false },
+  { word: "نمک", has: false },
+  { word: "شب", has: false },
+  { word: "گاو", has: false },
+  { word: "ماه", has: false },
+  { word: "خرس", has: false },
+  { word: "شمع", has: false },
+  { word: "قند", has: false },
+  { word: "جنگل", has: false },
+  { word: "کتاب", has: false },
+  { word: "مدرسه", has: false },
+  { word: "پنجره", has: false },
+  { word: "دانه", has: false },
+  { word: "خورشید", has: false },
+  { word: "اسب", has: false },
+  { word: "درخت", has: false },
+  { word: "برف", has: false },
+  { word: "ابر", has: false },
+  { word: "نور", has: false },
+  { word: "دود", has: false },
+  { word: "کوه", has: false },
+  { word: "دریا", has: false },
+  { word: "خانه", has: false },
+  { word: "گل", has: false },
+  { word: "مرغ", has: false },
+  { word: "مادر", has: false },
+  { word: "پدر", has: false },
+  { word: "برادر", has: false },
+  { word: "خواهر", has: false },
+  { word: "مهمان", has: false },
+  { word: "دفتر", has: false },
+  { word: "مداد", has: false },
+  { word: "تخته", has: false },
+  { word: "کلاس", has: false },
+  { word: "زنگ", has: false },
+  { word: "دوست", has: false },
+  { word: "کوچک", has: false },
+  { word: "بزرگ", has: false },
+  { word: "قشنگ", has: false },
+  { word: "سبز", has: false },
+  { word: "قرمز", has: false },
+  { word: "زرد", has: false },
+  { word: "سفید", has: false },
+  { word: "سیاه", has: false },
+  { word: "بنفش", has: false },
+];
+
+const TOTAL_QUESTIONS = 10;
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestions() {
+  // انتخاب تصادفی از هر دو دسته، با تضمین حضور هر دو
+  const withI = shuffle(allWords.filter(w => w.has));
+  const withoutI = shuffle(allWords.filter(w => !w.has));
+  const half = Math.ceil(TOTAL_QUESTIONS / 2);
+  const chosen = shuffle([
+    ...withI.slice(0, half),
+    ...withoutI.slice(0, TOTAL_QUESTIONS - half)
+  ]);
+  return chosen;
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = questions[currentIndex];
+  document.getElementById('word').textContent = q.word;
+  document.getElementById('qNum').textContent = currentIndex + 1;
+  document.getElementById('total').textContent = questions.length;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('btnYes').disabled = false;
+  document.getElementById('btnNo').disabled = false;
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('progress').style.width =
+    ((currentIndex) / questions.length * 100) + '%';
+}
+
+function answer(userSaidYes) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentIndex];
+  const correct = (userSaidYes === q.has);
+  const fb = document.getElementById('feedback');
+
+  document.getElementById('btnYes').disabled = true;
+  document.getElementById('btnNo').disabled = true;
+
+  if (correct) {
+    score++;
+    document.getElementById('score').textContent = score;
+    fb.textContent = '✅ آفرین! درست بود';
+    fb.className = 'feedback correct';
+  } else {
+    fb.textContent = q.has
+      ? '❌ این کلمه نشانه «ای» دارد'
+      : '❌ این کلمه نشانه «ای» ندارد';
+    fb.className = 'feedback wrong';
+  }
+
+  document.getElementById('nextBtn').style.display = 'inline-block';
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= questions.length) {
+    endGame();
+  } else {
+    loadQuestion();
+  }
+}
+
+function endGame() {
+  document.getElementById('mainScreen').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'block';
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalTotal').textContent = questions.length;
+}
+
+function restart() {
+  questions = buildQuestions();
+  currentIndex = 0;
+  score = 0;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('mainScreen').style.display = 'block';
+  document.getElementById('endScreen').style.display = 'none';
+  loadQuestion();
+}
+
+// شروع بازی
+restart();
+</script>
+</body>
+                   </html>
